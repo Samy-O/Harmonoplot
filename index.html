@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A small browser-based harmonograph generator with live preview and SVG export.">
+  <title>Harmonograph Plotter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <main class="app">
+    <aside class="panel" aria-label="Controls">
+      <div class="titleRow">
+        <h1 class="title">Harmonograph Plotter</h1>
+        <button id="themeToggle" class="themeToggle" type="button" aria-pressed="true" aria-label="Switch to light mode">Light</button>
+      </div>
+
+      <section>
+        <h2>System</h2>
+        <div class="field">
+          <label for="preset">Preset</label>
+          <select id="preset">
+            <option value="classic">Classic</option>
+            <option value="spiral">Spiral</option>
+            <option value="lissajous">Lissajous</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+      </section>
+
+      <section>
+        <h2>Trajectory</h2>
+        <div class="control">
+          <label for="fx">Frequency X <output id="fxValue" for="fx"></output></label>
+          <input id="fx" type="range" min="0.2" max="4" step="0.01" value="1">
+        </div>
+        <div class="control">
+          <label for="fy">Frequency Y <output id="fyValue" for="fy"></output></label>
+          <input id="fy" type="range" min="0.2" max="4" step="0.01" value="1.5">
+        </div>
+        <div class="control">
+          <label for="damping">Damping <output id="dampingValue" for="damping"></output></label>
+          <input id="damping" type="range" min="0" max="0.15" step="0.001" value="0.035">
+        </div>
+        <div class="control">
+          <label for="phase">Phase <output id="phaseValue" for="phase"></output></label>
+          <input id="phase" type="range" min="0" max="6.283" step="0.01" value="0.4">
+        </div>
+        <div class="control">
+          <label for="duration">Duration <output id="durationValue" for="duration"></output></label>
+          <input id="duration" type="range" min="10" max="100" step="1" value="50">
+        </div>
+        <div class="control">
+          <label for="points">Points</label>
+          <input id="points" type="number" min="1000" max="50000" step="1000" value="12000">
+        </div>
+      </section>
+
+      <section>
+        <h2>Page</h2>
+        <div class="field">
+          <label for="paper">Paper</label>
+          <select id="paper">
+            <option value="a4p">A4 portrait</option>
+            <option value="a4l">A4 landscape</option>
+            <option value="a3p">A3 portrait</option>
+            <option value="a3l">A3 landscape</option>
+          </select>
+        </div>
+        <p class="hint">The drawing is centered and scaled to fit inside a 15 mm margin.</p>
+      </section>
+
+      <section class="last">
+        <h2>Tools</h2>
+        <div class="btnrow">
+          <button id="randomize" type="button">Randomize</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+    </aside>
+
+    <section class="stage" aria-label="Preview">
+      <div class="plotView">
+        <div id="canvasWrap" class="bench">
+          <canvas id="preview" aria-label="Harmonograph preview"></canvas>
+        </div>
+        <div class="stats">
+          <span id="paperLabel">A4 portrait</span>
+          <span id="stats"></span>
+        </div>
+        <div class="actions">
+          <button id="export" class="primary" type="button">Download SVG</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
