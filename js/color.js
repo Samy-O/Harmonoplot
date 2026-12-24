@@ -1,5 +1,14 @@
 // Hex colour helpers. Pure, no DOM.
 
+export const COLOR_PRESETS = Object.freeze([
+  { name: 'Lava orange', value: '#ff5722' },
+  { name: 'Lavender purple', value: '#b57edc' },
+  { name: 'Light green', value: '#90ee90' },
+  { name: 'Yellow', value: '#ffff00' },
+  { name: 'Cottoncandy pink', value: '#ffb6c1' },
+  { name: 'Electric blue', value: '#00bfff' },
+]);
+
 export function hexRgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 export function mixHex(a,b,t){const A=hexRgb(a),B=hexRgb(b);return '#'+A.map((v,i)=>Math.round(v*t+B[i]*(1-t)).toString(16).padStart(2,'0')).join('');}
 

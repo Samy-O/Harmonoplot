@@ -1,7 +1,7 @@
 /* Colour picker that replaces the browser's own for an <input type="color">. The input stays in the page, hidden, and
    remains the source of truth: the picker writes its value and fires 'input', so code listening to the input is
    unchanged, and setting the input's value from code (then firing 'input') updates the picker.
-   The panel: a saturation/brightness square, a hue strip and a hex field. It floats over the page
+   The panel: a saturation/brightness square, a hue strip, a hex field and preset swatches. It floats over the page
    (position: fixed), so the scrolling controls column never clips it. */
 import {hexToHsv, hsvToHex, parseHex} from './color.js';
 
@@ -20,10 +20,10 @@ document.addEventListener('scroll', () => current && current.place(), true);
 
 const clamp = v => Math.max(0, Math.min(1, v));
 
-export function enhanceColor(input) {
+export function enhanceColor(input, { presets = [] } = {}) {
   const wrap = el('div', 'cp'), btn = el('button', 'cpBtn'), sw = el('i', 'cpSw'), txt = el('span', 'cpHex'), pop = el('div', 'cpPop');
   const sv = el('div', 'cpSV'), svKnob = el('i', 'cpKnob'), hue = el('div', 'cpHue'), hueKnob = el('i', 'cpKnob');
-  const hex = el('input', 'cpIn');
+  const hex = el('input', 'cpIn'), grid = el('div', 'cpPresets');
   const lab = input.id && document.querySelector(`label[for="${input.id}"]`), name = lab ? lab.textContent : 'Colour';
 
   btn.type = 'button'; btn.id = 'cpb_' + input.id;
@@ -36,7 +36,16 @@ export function enhanceColor(input) {
   hue.tabIndex = 0; hue.setAttribute('role', 'slider'); hue.setAttribute('aria-label', 'Hue');
   hue.setAttribute('aria-valuemin', '0'); hue.setAttribute('aria-valuemax', '360'); hue.append(hueKnob);
   hex.type = 'text'; hex.spellcheck = false; hex.autocomplete = 'off'; hex.maxLength = 7; hex.setAttribute('aria-label', name + ' hex code');
-  pop.append(sv, hue, hex);
+  presets.forEach(preset => {
+    const b = el('button', 'cpPre');
+    b.type = 'button';
+    b.style.background = preset.value;
+    b.title = `${preset.name} (${preset.value})`;
+    b.setAttribute('aria-label', `Use ${preset.name} (${preset.value})`);
+    b.addEventListener('click', () => setHex(preset.value));
+    grid.append(b);
+  });
+  pop.append(sv, hue, hex, grid);
   input.parentNode.insertBefore(wrap, input);
   wrap.append(btn, pop, input);
   input.classList.add('cpNative'); input.tabIndex = -1; input.setAttribute('aria-hidden', 'true');

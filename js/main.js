@@ -1,13 +1,13 @@
 import { enhanceColor } from './color-picker.js';
 import { makeSquare } from './frequency-square.js';
-import { hexRgb, mixHex } from './color.js';
+import { COLOR_PRESETS, hexRgb, mixHex } from './color.js';
 import {
   DEFAULT_PARAMS,
   PAPERS,
   generateHarmonograph,
   fitPath,
   pathLength,
-  toSvg,
+  toSvgLayers,
 } from './harmonograph.js';
 
 const $ = id => document.getElementById(id);
@@ -16,10 +16,13 @@ const THEME_COLORS = {
   dark: { lineColor: '#a8dcff', bgColor: '#0e1114' },
   light: { lineColor: '#172554', bgColor: '#f4f7fa' },
 };
+const DEFAULT_UI_COLOR = '#d3d3d3';
+const LIGHT_BACKGROUND_UI_COLOR = '#172554';
 const state = {
+  harmonographs: [{ params: { ...DEFAULT_PARAMS }, pagePoints: [], color: THEME_COLORS.dark.lineColor }],
+  selected: 0,
   params: { ...DEFAULT_PARAMS },
   paper: 'a4p',
-  pagePoints: [],
   ...THEME_COLORS.dark,
 };
 let frame = 0;
@@ -41,9 +44,14 @@ function applyTheme(theme) {
   toggle.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`);
 }
 
+function uiColorForBackground(bg) {
+  const luminance = hexRgb(bg).reduce((sum, value) => sum + value, 0) / 3;
+  return luminance < 128 ? DEFAULT_UI_COLOR : LIGHT_BACKGROUND_UI_COLOR;
+}
+
 function applyColors() {
   const bg = state.bgColor;
-  const fg = state.lineColor;
+  const fg = uiColorForBackground(bg);
   const styles = document.documentElement.style;
   const luminance = hexRgb(bg).reduce((sum, value) => sum + value, 0) / 3;
   styles.setProperty('--bg', bg);
@@ -73,12 +81,14 @@ function initTheme() {
   const saved = savedTheme();
   const theme = THEME_COLORS[saved] ? saved : 'dark';
   Object.assign(state, THEME_COLORS[theme]);
+  state.harmonographs[state.selected].color = state.lineColor;
   applyTheme(theme);
   syncColorControls();
   applyColors();
   $('themeToggle').addEventListener('click', () => {
     const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     Object.assign(state, THEME_COLORS[theme]);
+    state.harmonographs[state.selected].color = state.lineColor;
     applyTheme(theme);
     syncColorControls();
     applyColors();
@@ -105,12 +115,60 @@ function syncControls() {
   }
 }
 
+function renderHarmonographBoxes() {
+  const list = $('harmonographList');
+  const plus = $('addHarmonograph');
+  const boxes = state.harmonographs.map((item, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'harmonographBox';
+    button.textContent = String(index + 1);
+    button.setAttribute('aria-label', `Edit harmonograph ${index + 1}`);
+    button.setAttribute('aria-pressed', String(index === state.selected));
+    button.addEventListener('click', () => selectHarmonograph(index));
+    return button;
+  });
+  list.replaceChildren(...boxes, plus);
+}
+
+function selectHarmonograph(index) {
+  if (index === state.selected) return;
+  state.harmonographs[state.selected].params = readParams();
+  state.selected = index;
+  state.params = state.harmonographs[index].params;
+  state.lineColor = state.harmonographs[index].color;
+  syncControls();
+  syncColorControls();
+  renderHarmonographBoxes();
+  applyColors();
+  regenerate();
+}
+
+function addHarmonograph() {
+  state.harmonographs[state.selected].params = readParams();
+  const params = { ...state.harmonographs[state.selected].params };
+  const color = COLOR_PRESETS[(state.harmonographs.length - 1) % COLOR_PRESETS.length].value;
+  state.harmonographs.push({ params, pagePoints: [], color });
+  state.selected = state.harmonographs.length - 1;
+  state.params = params;
+  state.lineColor = color;
+  syncControls();
+  syncColorControls();
+  renderHarmonographBoxes();
+  applyColors();
+  regenerate();
+}
+
 function regenerate() {
-  state.params = readParams();
+  const selected = state.harmonographs[state.selected];
+  selected.params = readParams();
+  state.params = selected.params;
   syncControls();
   const paper = PAPERS[state.paper];
-  const points = generateHarmonograph(state.params);
-  state.pagePoints = fitPath(points, paper.width, paper.height);
+  for (const item of state.harmonographs) {
+    const points = generateHarmonograph(item.params);
+    item.pagePoints = fitPath(points, paper.width, paper.height);
+  }
   updateStats();
   if (frequencySquare) frequencySquare.sync(state.params);
   draw();
@@ -123,16 +181,18 @@ function scheduleRegenerate() {
 
 function updateStats() {
   const paper = PAPERS[state.paper];
-  const length = pathLength(state.pagePoints);
+  const points = state.harmonographs.reduce((total, item) => total + item.pagePoints.length, 0);
+  const length = state.harmonographs.reduce((total, item) => total + pathLength(item.pagePoints), 0);
   $('paperLabel').textContent = paper.name;
-  $('stats').textContent = `${state.pagePoints.length.toLocaleString()} points · ${(length / 1000).toFixed(2)} m of line`;
+  $('stats').textContent = `${points.toLocaleString()} points · ${(length / 1000).toFixed(2)} m of line`;
 }
 
 function themeColors() {
+  const ink = uiColorForBackground(state.bgColor);
   return {
     bg: state.bgColor,
-    ink: state.lineColor,
-    line: mixHex(state.lineColor, state.bgColor, .2),
+    ink,
+    line: mixHex(ink, state.bgColor, .2),
   };
 }
 
@@ -165,19 +225,21 @@ function draw() {
   context.lineWidth = 1;
   context.strokeRect(offsetX, offsetY, paperWidth, paperHeight);
 
-  if (!state.pagePoints.length) return;
-  context.beginPath();
-  state.pagePoints.forEach(([x, y], index) => {
-    const screenX = offsetX + x * scale;
-    const screenY = offsetY + y * scale;
-    if (index === 0) context.moveTo(screenX, screenY);
-    else context.lineTo(screenX, screenY);
-  });
-  context.strokeStyle = colors.ink;
   context.lineWidth = 1.2;
   context.lineJoin = 'round';
   context.lineCap = 'round';
-  context.stroke();
+  for (const item of state.harmonographs) {
+    if (!item.pagePoints.length) continue;
+    context.strokeStyle = item.color || colors.ink;
+    context.beginPath();
+    item.pagePoints.forEach(([x, y], index) => {
+      const screenX = offsetX + x * scale;
+      const screenY = offsetY + y * scale;
+      if (index === 0) context.moveTo(screenX, screenY);
+      else context.lineTo(screenX, screenY);
+    });
+    context.stroke();
+  }
 }
 
 function randomize() {
@@ -197,7 +259,9 @@ function randomize() {
 function exportSvg() {
   const paper = PAPERS[state.paper];
   const colors = themeColors();
-  const blob = new Blob([toSvg(state.pagePoints, paper.width, paper.height, colors.bg, colors.ink)], { type: 'image/svg+xml' });
+  const layers = state.harmonographs.map(item => item.pagePoints);
+  const strokes = state.harmonographs.map(item => item.color || colors.ink);
+  const blob = new Blob([toSvgLayers(layers, paper.width, paper.height, colors.bg, strokes)], { type: 'image/svg+xml' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -242,18 +306,20 @@ function wire() {
   });
   $('lineColor').addEventListener('input', event => {
     state.lineColor = event.target.value;
+    state.harmonographs[state.selected].color = state.lineColor;
     applyColors();
   });
   $('bgColor').addEventListener('input', event => {
     state.bgColor = event.target.value;
     applyColors();
   });
+  $('addHarmonograph').addEventListener('click', addHarmonograph);
   $('randomize').addEventListener('click', randomize);
   $('export').addEventListener('click', exportSvg);
   new ResizeObserver(draw).observe($('canvasWrap'));
 }
 
-enhanceColor($('lineColor'));
+enhanceColor($('lineColor'), { presets: COLOR_PRESETS });
 enhanceColor($('bgColor'));
 initTheme();
 syncControls();
@@ -266,4 +332,5 @@ frequencySquare = makeSquare($('frequencySquare'), [
   scheduleRegenerate();
 });
 wire();
+renderHarmonographBoxes();
 regenerate();

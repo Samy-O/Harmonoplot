@@ -1,7 +1,7 @@
 export const DEFAULT_PARAMS = Object.freeze({
   fx: 1,
   fy: 1.5,
-  damping: 0.035,
+  damping: 0,
   phase: 0.4,
   duration: 50,
   points: 12000,
@@ -75,10 +75,18 @@ export function pathLength(points) {
 const formatNumber = value => String(Math.round(value * 1000) / 1000);
 
 export function toSvg(points, paperWidth, paperHeight, background = '#ffffff', stroke = '#172554') {
-  const commands = points.map(([x, y], index) => `${index ? 'L' : 'M'}${formatNumber(x)} ${formatNumber(y)}`);
+  return toSvgLayers([points], paperWidth, paperHeight, background, stroke);
+}
+
+export function toSvgLayers(layers, paperWidth, paperHeight, background = '#ffffff', stroke = '#172554') {
+  const paths = layers.map((points, index) => {
+    const commands = points.map(([x, y], pointIndex) => `${pointIndex ? 'L' : 'M'}${formatNumber(x)} ${formatNumber(y)}`);
+    const layerStroke = Array.isArray(stroke) ? stroke[index] : stroke;
+    return `  <path d="${commands.join(' ')}" fill="none" stroke="${layerStroke}" stroke-width="0.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n`
     + `<svg xmlns="http://www.w3.org/2000/svg" width="${paperWidth}mm" height="${paperHeight}mm" viewBox="0 0 ${paperWidth} ${paperHeight}">\n`
     + `  <rect width="100%" height="100%" fill="${background}"/>\n`
-    + `  <path d="${commands.join(' ')}" fill="none" stroke="${stroke}" stroke-width="0.3" stroke-linecap="round" stroke-linejoin="round"/>\n`
+    + `${paths}\n`
     + `</svg>\n`;
 }
