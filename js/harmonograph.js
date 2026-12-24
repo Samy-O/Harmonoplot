@@ -1,0 +1,84 @@
+export const DEFAULT_PARAMS = Object.freeze({
+  fx: 1,
+  fy: 1.5,
+  damping: 0.035,
+  phase: 0.4,
+  duration: 50,
+  points: 12000,
+});
+
+export const PAPERS = {
+  a4p: { name: 'A4 portrait', width: 210, height: 297 },
+  a4l: { name: 'A4 landscape', width: 297, height: 210 },
+  a3p: { name: 'A3 portrait', width: 297, height: 420 },
+  a3l: { name: 'A3 landscape', width: 420, height: 297 },
+};
+
+export function generateHarmonograph(params) {
+  const p = { ...DEFAULT_PARAMS, ...params };
+  const number = (value, fallback) => Number.isFinite(value) ? value : fallback;
+  const count = Math.max(2, Math.min(50000, Math.round(number(p.points, DEFAULT_PARAMS.points))));
+  const duration = Math.max(0.001, number(p.duration, DEFAULT_PARAMS.duration));
+  const damping = Math.max(0, number(p.damping, DEFAULT_PARAMS.damping));
+  const fx = number(p.fx, DEFAULT_PARAMS.fx);
+  const fy = number(p.fy, DEFAULT_PARAMS.fy);
+  const phase = number(p.phase, DEFAULT_PARAMS.phase);
+  const points = new Array(count);
+
+  for (let i = 0; i < count; i += 1) {
+    const t = duration * i / (count - 1);
+    const decay = Math.exp(-damping * t);
+    const secondaryDecay = Math.exp(-damping * 1.3 * t);
+    const x = Math.sin(fx * t + phase) * decay
+      + 0.45 * Math.sin(fx * 1.5 * t + phase * 0.7) * secondaryDecay;
+    const y = Math.sin(fy * t + phase * 0.5) * decay
+      + 0.45 * Math.sin(fy * 1.5 * t + phase * 1.1) * secondaryDecay;
+    points[i] = [x, y];
+  }
+
+  return points;
+}
+
+export function fitPath(points, paperWidth, paperHeight, margin = 15) {
+  if (!points.length) return [];
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const [x, y] of points) {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+
+  const rawWidth = Math.max(maxX - minX, 1e-9);
+  const rawHeight = Math.max(maxY - minY, 1e-9);
+  const availableWidth = Math.max(1, paperWidth - margin * 2);
+  const availableHeight = Math.max(1, paperHeight - margin * 2);
+  const scale = Math.min(availableWidth / rawWidth, availableHeight / rawHeight);
+  const offsetX = (paperWidth - rawWidth * scale) / 2 - minX * scale;
+  const offsetY = (paperHeight - rawHeight * scale) / 2 - minY * scale;
+
+  return points.map(([x, y]) => [offsetX + x * scale, offsetY + y * scale]);
+}
+
+export function pathLength(points) {
+  let length = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  }
+  return length;
+}
+
+const formatNumber = value => String(Math.round(value * 1000) / 1000);
+
+export function toSvg(points, paperWidth, paperHeight, background = '#ffffff', stroke = '#172554') {
+  const commands = points.map(([x, y], index) => `${index ? 'L' : 'M'}${formatNumber(x)} ${formatNumber(y)}`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n`
+    + `<svg xmlns="http://www.w3.org/2000/svg" width="${paperWidth}mm" height="${paperHeight}mm" viewBox="0 0 ${paperWidth} ${paperHeight}">\n`
+    + `  <rect width="100%" height="100%" fill="${background}"/>\n`
+    + `  <path d="${commands.join(' ')}" fill="none" stroke="${stroke}" stroke-width="0.3" stroke-linecap="round" stroke-linejoin="round"/>\n`
+    + `</svg>\n`;
+}
