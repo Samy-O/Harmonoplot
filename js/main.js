@@ -349,12 +349,12 @@ const TAB_GROUPS = {
   frequency: {
     tabs: [['frequencyTabSliders', 'sliders'], ['frequencyTabSquare', 'square']],
     panels: { sliders: 'frequencySliders', square: 'frequencySquarePanel' },
-    widget: () => frequencySquare,
+    widgets: { square: () => frequencySquare },
   },
   triple: {
-    tabs: [['tripleTabSliders', 'sliders'], ['tripleTabRig', 'rig']],
-    panels: { sliders: 'tripleSliders', rig: 'tripleRigPanel' },
-    widget: () => pendulumRig,
+    tabs: [['tripleTabRig', 'rig'], ['tripleTabSliders', 'sliders']],
+    panels: { rig: 'tripleRigPanel', sliders: 'tripleSliders' },
+    widgets: { rig: () => pendulumRig },
   },
 };
 
@@ -366,8 +366,8 @@ function showTabView(groupName, view) {
     $(id).setAttribute('aria-selected', String(selected));
     $(id).tabIndex = selected ? 0 : -1;
   }
-  const widget = group.widget();
-  if (view !== 'sliders' && widget) widget.sync(state.params);
+  const widget = group.widgets[view]?.();
+  if (widget) widget.sync(state.params);
 }
 
 function wire() {
@@ -429,7 +429,7 @@ const rangeOf = name => {
   const input = $(name);
   return { min: Number(input.min), max: Number(input.max), step: Number(input.step), def: DEFAULT_PARAMS[name] };
 };
-pendulumRig = makeRig($('pendulumRig'), Object.fromEntries(['f1', 'f2', 'f3', 'a1', 'a2', 'a3'].map(name => [name, rangeOf(name)])), values => {
+pendulumRig = makeRig($('pendulumRig'), Object.fromEntries(['f1', 'f2', 'f3', 'a1', 'a2', 'a3', 'p1', 'p2'].map(name => [name, rangeOf(name)])), values => {
   state.params = { ...readParams(), ...values };
   syncControls();
   scheduleRegenerate();

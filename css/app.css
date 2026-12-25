@@ -134,16 +134,31 @@ button, input, select { font: inherit; }
 .pad:focus-visible .knob { stroke-width: 3; }
 .pad text { fill: var(--ink); font: 500 11px var(--mono); }
 .padWrap { position: relative; }
-.pad .ringTrack { fill: none; stroke: color-mix(in srgb, var(--ink) 5%, transparent); }
-.pad .ring { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 4; }
+.pad .ring { fill: none; stroke: var(--ink); stroke-width: 1; }
+.pad .freqRing { fill: color-mix(in srgb, var(--ink) 6%, transparent); stroke: var(--ink); stroke-width: 1; }
+.pad .freqHit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; cursor: ew-resize; }
+.pad .freqHit:focus-visible { stroke: color-mix(in srgb, var(--ink) 35%, transparent); stroke-width: 4; }
 .pad .rod { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
 .pad .bob { fill: var(--ink); stroke: var(--bg); stroke-width: 1.5; cursor: grab; }
 .pad .knob { cursor: grab; }
 .pad circle:focus { outline: none; }
 .pad .bob:focus-visible { stroke: var(--ink); stroke-width: 3; fill: var(--bg); }
 .rig .knob:focus-visible { stroke-width: 3; }
-.rig { touch-action: none; }
-.rigReadout { margin: 6px 0 0; color: var(--muted); font: 500 11px var(--mono); text-align: center; }
+.rig { touch-action: none; overflow: visible; }
+.rigHelp { position: relative; display: flex; justify-content: flex-end; height: 0; z-index: 2; }
+.tipButton {
+  width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  color: var(--muted); font: 600 12px var(--mono); line-height: 1;
+}
+.tipButton:hover, .tipButton:focus-visible { color: var(--ink); }
+.tip {
+  position: absolute; top: 28px; right: 0; width: min(280px, 100%);
+  padding: 8.8px 11px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  font-size: 12.5px; line-height: 1.45;
+  visibility: hidden; opacity: 0; transition: opacity .12s;
+}
+.rigHelp:hover .tip, .tipButton:focus-visible + .tip { visibility: visible; opacity: 1; }
+.rigReadout { margin: 6px 0 16px; color: var(--muted); font: 500 11px var(--mono); text-align: center; }
 output { color: var(--muted); font: 500 13.2px var(--mono); font-variant-numeric: tabular-nums; }
 
 select, input[type="number"] {
@@ -313,5 +328,4 @@ canvas { display: block; width: 100%; height: 100%; }
   .stage { order: 1; }
   .bench { flex: none; height: min(66vw, 484px); }
 }
-.rigHint { margin-bottom: 16px; }
-.pad .axisLabel { fill: var(--muted); font-size: 10px; }
+.pad .axisLabel { fill: var(--muted); font-size: 16px; }

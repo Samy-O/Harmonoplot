@@ -64,17 +64,17 @@
         </div>
         <div id="tripleControls" hidden>
           <div class="ptabs" id="tripleTabs" role="tablist" aria-label="Pendulum control">
-            <button type="button" id="tripleTabSliders" role="tab" aria-selected="false" aria-controls="tripleSliders" data-view="sliders" tabindex="-1">Sliders</button>
             <button type="button" id="tripleTabRig" role="tab" aria-selected="true" aria-controls="tripleRigPanel" data-view="rig">Rig</button>
+            <button type="button" id="tripleTabSliders" role="tab" aria-selected="false" aria-controls="tripleSliders" data-view="sliders" tabindex="-1">Sliders</button>
           </div>
           <div id="tripleSliders" role="tabpanel" aria-labelledby="tripleTabSliders" hidden>
             <div class="control">
               <label for="f1">Frequency X <output id="f1Value" for="f1"></output></label>
-              <input id="f1" type="range" min="0.2" max="4" step="0.01">
+              <input id="f1" type="range" min="0" max="4" step="0.01">
             </div>
             <div class="control">
               <label for="f2">Frequency Y <output id="f2Value" for="f2"></output></label>
-              <input id="f2" type="range" min="0.2" max="4" step="0.01">
+              <input id="f2" type="range" min="0" max="4" step="0.01">
             </div>
             <div class="control">
               <label for="f3">Frequency rotary <output id="f3Value" for="f3"></output></label>
@@ -92,18 +92,21 @@
               <label for="a3">Amplitude rotary <output id="a3Value" for="a3"></output></label>
               <input id="a3" type="range" min="0" max="2" step="0.01">
             </div>
+            <div class="control">
+              <label for="p1">Phase X <output id="p1Value" for="p1"></output></label>
+              <input id="p1" type="range" min="0" max="6.283" step="0.01">
+            </div>
+            <div class="control">
+              <label for="p2">Phase Y <output id="p2Value" for="p2"></output></label>
+              <input id="p2" type="range" min="0" max="6.283" step="0.01">
+            </div>
           </div>
           <div id="tripleRigPanel" role="tabpanel" aria-labelledby="tripleTabRig">
+            <div class="rigHelp">
+              <button type="button" class="tipButton" aria-label="How to use the rig" aria-describedby="rigTip">?</button>
+              <span id="rigTip" class="tip" role="tooltip">The square is the table: drag the pen to set where the line starts. Slide an arm handle out from its corner for amplitude, drag the edge of its circle for frequency. Drag the ring bob around for rotary frequency, in/out for rotary amplitude.</span>
+            </div>
             <div id="pendulumRig"></div>
-            <p class="hint rigHint">Drag the pen for X/Y frequency, the arm tips for X/Y amplitude, the ring bob around for rotary frequency and in/out for rotary amplitude.</p>
-          </div>
-          <div class="control">
-            <label for="p1">Phase X <output id="p1Value" for="p1"></output></label>
-            <input id="p1" type="range" min="0" max="6.283" step="0.01">
-          </div>
-          <div class="control">
-            <label for="p2">Phase Y <output id="p2Value" for="p2"></output></label>
-            <input id="p2" type="range" min="0" max="6.283" step="0.01">
           </div>
           <div class="control">
             <label for="p3">Phase rotary <output id="p3Value" for="p3"></output></label>
