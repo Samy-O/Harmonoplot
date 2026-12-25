@@ -24,11 +24,26 @@
         <div id="harmonographList" class="harmonographList">
           <button id="addHarmonograph" class="harmonographBox addHarmonograph" type="button" aria-label="Add harmonograph">+</button>
         </div>
+        <div class="btnrow harmonographActions">
+          <button id="duplicateHarmonograph" type="button">Duplicate</button>
+          <button id="deleteHarmonograph" type="button" disabled>Delete</button>
+        </div>
         <p class="hint">Select a box to edit a layer. All layers are drawn together.</p>
       </section>
 
       <section>
+        <div class="field">
+          <label for="systemp">Systemp</label>
+          <select id="systemp">
+            <option value="simple" selected>Simple damped</option>
+            <option value="triple">Triple pendulum</option>
+          </select>
+        </div>
+      </section>
+
+      <section>
         <h2>Trajectory</h2>
+        <div id="simpleFrequency">
         <div class="ptabs" id="frequencyTabs" role="tablist" aria-label="Frequency control">
           <button type="button" id="frequencyTabSliders" role="tab" aria-selected="true" aria-controls="frequencySliders" data-view="sliders">Sliders</button>
           <button type="button" id="frequencyTabSquare" role="tab" aria-selected="false" aria-controls="frequencySquarePanel" data-view="square" tabindex="-1">Square</button>
@@ -46,11 +61,61 @@
         <div id="frequencySquarePanel" role="tabpanel" aria-labelledby="frequencyTabSquare" hidden>
           <div id="frequencySquare"></div>
         </div>
+        </div>
+        <div id="tripleControls" hidden>
+          <div class="ptabs" id="tripleTabs" role="tablist" aria-label="Pendulum control">
+            <button type="button" id="tripleTabSliders" role="tab" aria-selected="false" aria-controls="tripleSliders" data-view="sliders" tabindex="-1">Sliders</button>
+            <button type="button" id="tripleTabRig" role="tab" aria-selected="true" aria-controls="tripleRigPanel" data-view="rig">Rig</button>
+          </div>
+          <div id="tripleSliders" role="tabpanel" aria-labelledby="tripleTabSliders" hidden>
+            <div class="control">
+              <label for="f1">Frequency X <output id="f1Value" for="f1"></output></label>
+              <input id="f1" type="range" min="0.2" max="4" step="0.01">
+            </div>
+            <div class="control">
+              <label for="f2">Frequency Y <output id="f2Value" for="f2"></output></label>
+              <input id="f2" type="range" min="0.2" max="4" step="0.01">
+            </div>
+            <div class="control">
+              <label for="f3">Frequency rotary <output id="f3Value" for="f3"></output></label>
+              <input id="f3" type="range" min="0.2" max="4" step="0.01">
+            </div>
+            <div class="control">
+              <label for="a1">Amplitude X <output id="a1Value" for="a1"></output></label>
+              <input id="a1" type="range" min="0" max="2" step="0.01">
+            </div>
+            <div class="control">
+              <label for="a2">Amplitude Y <output id="a2Value" for="a2"></output></label>
+              <input id="a2" type="range" min="0" max="2" step="0.01">
+            </div>
+            <div class="control">
+              <label for="a3">Amplitude rotary <output id="a3Value" for="a3"></output></label>
+              <input id="a3" type="range" min="0" max="2" step="0.01">
+            </div>
+          </div>
+          <div id="tripleRigPanel" role="tabpanel" aria-labelledby="tripleTabRig">
+            <div id="pendulumRig"></div>
+            <p class="hint rigHint">Drag the pen for X/Y frequency, the arm tips for X/Y amplitude, the ring bob around for rotary frequency and in/out for rotary amplitude.</p>
+          </div>
+          <div class="control">
+            <label for="p1">Phase X <output id="p1Value" for="p1"></output></label>
+            <input id="p1" type="range" min="0" max="6.283" step="0.01">
+          </div>
+          <div class="control">
+            <label for="p2">Phase Y <output id="p2Value" for="p2"></output></label>
+            <input id="p2" type="range" min="0" max="6.283" step="0.01">
+          </div>
+          <div class="control">
+            <label for="p3">Phase rotary <output id="p3Value" for="p3"></output></label>
+            <input id="p3" type="range" min="0" max="6.283" step="0.01">
+          </div>
+        </div>
+        </div>
         <div class="control">
           <label for="damping">Damping <output id="dampingValue" for="damping"></output></label>
           <input id="damping" type="range" min="0" max="0.15" step="0.001" value="0">
         </div>
-        <div class="control">
+        <div class="control" id="phaseControl">
           <label for="phase">Phase <output id="phaseValue" for="phase"></output></label>
           <input id="phase" type="range" min="0" max="6.283" step="0.01" value="0.4">
         </div>

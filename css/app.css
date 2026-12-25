@@ -74,17 +74,28 @@ button, input, select { font: inherit; }
 .field { margin-bottom: 11px; }
 .field label { display: block; font-size: 14.3px; margin-bottom: 4.4px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
-.harmonographList { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.harmonographList {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+.harmonographActions { margin-bottom: 11px; }
+.harmonographActions button:disabled { opacity: .5; cursor: not-allowed; }
 .harmonographBox {
   aspect-ratio: 1;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 calc((100% - 40px) / 6);
   min-width: 0;
   padding: 0;
   color: var(--muted);
   font: 500 16px var(--mono);
 }
-.harmonographBox[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.harmonographBox[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
 .harmonographBox.addHarmonograph { color: var(--ink); font-size: 22px; }
 .control { margin-bottom: 11px; }
 .control label { display: flex; justify-content: space-between; gap: 8px; font-size: 14.3px; }
@@ -123,6 +134,16 @@ button, input, select { font: inherit; }
 .pad:focus-visible .knob { stroke-width: 3; }
 .pad text { fill: var(--ink); font: 500 11px var(--mono); }
 .padWrap { position: relative; }
+.pad .ringTrack { fill: none; stroke: color-mix(in srgb, var(--ink) 5%, transparent); }
+.pad .ring { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 4; }
+.pad .rod { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.pad .bob { fill: var(--ink); stroke: var(--bg); stroke-width: 1.5; cursor: grab; }
+.pad .knob { cursor: grab; }
+.pad circle:focus { outline: none; }
+.pad .bob:focus-visible { stroke: var(--ink); stroke-width: 3; fill: var(--bg); }
+.rig .knob:focus-visible { stroke-width: 3; }
+.rig { touch-action: none; }
+.rigReadout { margin: 6px 0 0; color: var(--muted); font: 500 11px var(--mono); text-align: center; }
 output { color: var(--muted); font: 500 13.2px var(--mono); font-variant-numeric: tabular-nums; }
 
 select, input[type="number"] {
@@ -292,3 +313,5 @@ canvas { display: block; width: 100%; height: 100%; }
   .stage { order: 1; }
   .bench { flex: none; height: min(66vw, 484px); }
 }
+.rigHint { margin-bottom: 16px; }
+.pad .axisLabel { fill: var(--muted); font-size: 10px; }

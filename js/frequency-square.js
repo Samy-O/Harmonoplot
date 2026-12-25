@@ -10,14 +10,14 @@ const el = (tag, cls) => {
 const clamp = value => Math.max(0, Math.min(S, value));
 
 // The centre is the default; each edge represents a minimum or maximum.
-function spokeOf(param, value) {
+export function spokeOf(param, value) {
   const portion = value <= param.def
     ? (param.def > param.min ? .5 * (value - param.min) / (param.def - param.min) : 0)
     : (param.max > param.def ? .5 + .5 * (value - param.def) / (param.max - param.def) : 1);
   return Math.max(0, Math.min(1, portion));
 }
 
-function spokeVal(param, portion) {
+export function spokeVal(param, portion) {
   const value = portion <= .5
     ? param.min + (param.def - param.min) * portion / .5
     : param.def + (param.max - param.def) * (portion - .5) / .5;

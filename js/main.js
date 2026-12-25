@@ -1,5 +1,6 @@
 import { enhanceColor } from './color-picker.js';
 import { makeSquare } from './frequency-square.js';
+import { makeRig } from './pendulum-rig.js';
 import { COLOR_PRESETS, hexRgb, mixHex } from './color.js';
 import {
   DEFAULT_PARAMS,
@@ -11,7 +12,8 @@ import {
 } from './harmonograph.js';
 
 const $ = id => document.getElementById(id);
-const controlIds = ['fx', 'fy', 'damping', 'phase', 'duration', 'points'];
+const tripleIds = ['f1', 'f2', 'f3', 'p1', 'p2', 'p3', 'a1', 'a2', 'a3'];
+const controlIds = ['fx', 'fy', 'damping', 'phase', 'duration', 'points', ...tripleIds];
 const THEME_COLORS = {
   dark: { lineColor: '#a8dcff', bgColor: '#0e1114' },
   light: { lineColor: '#172554', bgColor: '#f4f7fa' },
@@ -27,6 +29,7 @@ const state = {
 };
 let frame = 0;
 let frequencySquare = null;
+let pendulumRig = null;
 const themeKey = 'harmonograph-theme';
 function savedTheme() {
   try {
@@ -64,6 +67,7 @@ function applyColors() {
   styles.setProperty('--muted', mixHex(fg, bg, .62));
   styles.setProperty('--line', mixHex(fg, bg, .2));
   styles.setProperty('color-scheme', luminance < 128 ? 'dark' : 'light');
+  renderHarmonographBoxes();
   draw();
 }
 
@@ -101,13 +105,24 @@ function initTheme() {
 }
 
 function readParams() {
-  return Object.fromEntries(controlIds.map(id => {
+  const params = Object.fromEntries(controlIds.map(id => {
     const value = Number($(id).value);
     return [id, Number.isFinite(value) ? value : DEFAULT_PARAMS[id]];
   }));
+  params.systemp = $('systemp').value || DEFAULT_PARAMS.systemp;
+  return params;
+}
+
+function applySystemView() {
+  const triple = $('systemp').value === 'triple';
+  $('simpleFrequency').hidden = triple;
+  $('phaseControl').hidden = triple;
+  $('tripleControls').hidden = !triple;
 }
 
 function syncControls() {
+  $('systemp').value = state.params.systemp || DEFAULT_PARAMS.systemp;
+  applySystemView();
   for (const id of controlIds) {
     $(id).value = state.params[id];
     const output = $(`${id}Value`);
@@ -125,9 +140,15 @@ function renderHarmonographBoxes() {
     button.textContent = String(index + 1);
     button.setAttribute('aria-label', `Edit harmonograph ${index + 1}`);
     button.setAttribute('aria-pressed', String(index === state.selected));
+    if (item.color) {
+      button.style.background = item.color;
+      button.style.color = uiColorForBackground(item.color);
+      button.style.borderColor = item.color;
+    }
     button.addEventListener('click', () => selectHarmonograph(index));
     return button;
   });
+  $('deleteHarmonograph').disabled = state.harmonographs.length === 1;
   list.replaceChildren(...boxes, plus);
 }
 
@@ -159,6 +180,40 @@ function addHarmonograph() {
   regenerate();
 }
 
+function duplicateHarmonograph() {
+  const current = state.harmonographs[state.selected];
+  current.params = readParams();
+  const duplicate = {
+    params: { ...current.params },
+    pagePoints: [],
+    color: current.color || state.lineColor,
+  };
+  state.harmonographs.splice(state.selected + 1, 0, duplicate);
+  state.selected += 1;
+  state.params = duplicate.params;
+  state.lineColor = duplicate.color;
+  syncControls();
+  syncColorControls();
+  renderHarmonographBoxes();
+  applyColors();
+  regenerate();
+}
+
+function deleteHarmonograph() {
+  if (state.harmonographs.length === 1) return;
+  cancelAnimationFrame(frame);
+  state.harmonographs.splice(state.selected, 1);
+  state.selected = Math.min(state.selected, state.harmonographs.length - 1);
+  const selected = state.harmonographs[state.selected];
+  state.params = selected.params;
+  state.lineColor = selected.color;
+  syncControls();
+  syncColorControls();
+  renderHarmonographBoxes();
+  applyColors();
+  regenerate();
+}
+
 function regenerate() {
   const selected = state.harmonographs[state.selected];
   selected.params = readParams();
@@ -171,6 +226,7 @@ function regenerate() {
   }
   updateStats();
   if (frequencySquare) frequencySquare.sync(state.params);
+  if (pendulumRig) pendulumRig.sync(state.params);
   draw();
 }
 
@@ -244,14 +300,30 @@ function draw() {
 
 function randomize() {
   const random = (min, max) => min + Math.random() * (max - min);
-  state.params = {
-    ...readParams(),
-    fx: random(0.5, 3),
-    fy: random(0.5, 3),
-    damping: random(0, 0.08),
-    phase: random(0, Math.PI * 2),
-    duration: random(30, 70),
-  };
+  const params = readParams();
+  state.params = params.systemp === 'triple'
+    ? {
+      ...params,
+      f1: random(0.5, 4),
+      f2: random(0.5, 4),
+      f3: random(0.5, 4),
+      p1: random(0, Math.PI * 2),
+      p2: random(0, Math.PI * 2),
+      p3: random(0, Math.PI * 2),
+      a1: random(0.5, 1.5),
+      a2: random(0.5, 1.5),
+      a3: random(0.2, 1),
+      damping: random(0, 0.05),
+      duration: random(30, 70),
+    }
+    : {
+      ...params,
+      fx: random(0.5, 3),
+      fy: random(0.5, 3),
+      damping: random(0, 0.08),
+      phase: random(0, Math.PI * 2),
+      duration: random(30, 70),
+    };
   syncControls();
   regenerate();
 }
@@ -273,33 +345,53 @@ function exportSvg() {
   $('status').textContent = 'SVG exported.';
 }
 
-function showFrequencyView(view) {
-  const square = view === 'square';
-  $('frequencySliders').hidden = square;
-  $('frequencySquarePanel').hidden = !square;
-  for (const [id, name] of [['frequencyTabSliders', 'sliders'], ['frequencyTabSquare', 'square']]) {
+const TAB_GROUPS = {
+  frequency: {
+    tabs: [['frequencyTabSliders', 'sliders'], ['frequencyTabSquare', 'square']],
+    panels: { sliders: 'frequencySliders', square: 'frequencySquarePanel' },
+    widget: () => frequencySquare,
+  },
+  triple: {
+    tabs: [['tripleTabSliders', 'sliders'], ['tripleTabRig', 'rig']],
+    panels: { sliders: 'tripleSliders', rig: 'tripleRigPanel' },
+    widget: () => pendulumRig,
+  },
+};
+
+function showTabView(groupName, view) {
+  const group = TAB_GROUPS[groupName];
+  for (const [name, panel] of Object.entries(group.panels)) $(panel).hidden = name !== view;
+  for (const [id, name] of group.tabs) {
     const selected = name === view;
     $(id).setAttribute('aria-selected', String(selected));
     $(id).tabIndex = selected ? 0 : -1;
   }
-  if (square && frequencySquare) frequencySquare.sync(state.params);
+  const widget = group.widget();
+  if (view !== 'sliders' && widget) widget.sync(state.params);
 }
 
 function wire() {
-  for (const [id, view] of [['frequencyTabSliders', 'sliders'], ['frequencyTabSquare', 'square']]) {
-    $(id).addEventListener('click', () => showFrequencyView(view));
-    $(id).addEventListener('keydown', event => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      event.preventDefault();
-      const next = view === 'sliders' ? 'square' : 'sliders';
-      showFrequencyView(next);
-      $(next === 'square' ? 'frequencyTabSquare' : 'frequencyTabSliders').focus();
+  for (const [groupName, group] of Object.entries(TAB_GROUPS)) {
+    group.tabs.forEach(([id, view], index) => {
+      $(id).addEventListener('click', () => showTabView(groupName, view));
+      $(id).addEventListener('keydown', event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        const [nextId, next] = group.tabs[(index + 1) % group.tabs.length];
+        showTabView(groupName, next);
+        $(nextId).focus();
+      });
     });
   }
-  showFrequencyView('sliders');
+  showTabView('frequency', 'sliders');
+  showTabView('triple', 'rig');
   for (const id of controlIds) {
     $(id).addEventListener('input', scheduleRegenerate);
   }
+  $('systemp').addEventListener('change', () => {
+    applySystemView();
+    scheduleRegenerate();
+  });
   $('paper').addEventListener('change', event => {
     state.paper = event.target.value;
     regenerate();
@@ -314,6 +406,8 @@ function wire() {
     applyColors();
   });
   $('addHarmonograph').addEventListener('click', addHarmonograph);
+  $('duplicateHarmonograph').addEventListener('click', duplicateHarmonograph);
+  $('deleteHarmonograph').addEventListener('click', deleteHarmonograph);
   $('randomize').addEventListener('click', randomize);
   $('export').addEventListener('click', exportSvg);
   new ResizeObserver(draw).observe($('canvasWrap'));
@@ -328,6 +422,15 @@ frequencySquare = makeSquare($('frequencySquare'), [
   { k: 'fy', label: 'Frequency Y', short: 'Y', min: 0.2, max: 4, step: 0.01, def: DEFAULT_PARAMS.fy },
 ], values => {
   state.params = { ...readParams(), fx: values[0], fy: values[1] };
+  syncControls();
+  scheduleRegenerate();
+});
+const rangeOf = name => {
+  const input = $(name);
+  return { min: Number(input.min), max: Number(input.max), step: Number(input.step), def: DEFAULT_PARAMS[name] };
+};
+pendulumRig = makeRig($('pendulumRig'), Object.fromEntries(['f1', 'f2', 'f3', 'a1', 'a2', 'a3'].map(name => [name, rangeOf(name)])), values => {
+  state.params = { ...readParams(), ...values };
   syncControls();
   scheduleRegenerate();
 });

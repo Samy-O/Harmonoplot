@@ -1,10 +1,20 @@
 export const DEFAULT_PARAMS = Object.freeze({
+  systemp: 'simple',
   fx: 1,
   fy: 1.5,
   damping: 0,
   phase: 0.4,
   duration: 50,
   points: 12000,
+  f1: 2,
+  f2: 3,
+  f3: 2.01,
+  p1: 0,
+  p2: 1.571,
+  p3: 0,
+  a1: 1,
+  a2: 1,
+  a3: 0.5,
 });
 
 export const PAPERS = {
@@ -20,6 +30,7 @@ export function generateHarmonograph(params) {
   const count = Math.max(2, Math.min(50000, Math.round(number(p.points, DEFAULT_PARAMS.points))));
   const duration = Math.max(0.001, number(p.duration, DEFAULT_PARAMS.duration));
   const damping = Math.max(0, number(p.damping, DEFAULT_PARAMS.damping));
+  if (p.systemp === 'triple') return generateTriple(p, count, duration, damping, number);
   const fx = number(p.fx, DEFAULT_PARAMS.fx);
   const fy = number(p.fy, DEFAULT_PARAMS.fy);
   const phase = number(p.phase, DEFAULT_PARAMS.phase);
@@ -36,6 +47,23 @@ export function generateHarmonograph(params) {
     points[i] = [x, y];
   }
 
+  return points;
+}
+
+// Three-pendulum harmonograph: two lateral pendulums drive the pen in X and Y,
+// a rotary pendulum moves the paper in a circle (sin on X, cos on Y).
+function generateTriple(p, count, duration, damping, number) {
+  const get = key => number(p[key], DEFAULT_PARAMS[key]);
+  const [f1, f2, f3, p1, p2, p3, a1, a2, a3] = ['f1', 'f2', 'f3', 'p1', 'p2', 'p3', 'a1', 'a2', 'a3'].map(get);
+  const points = new Array(count);
+  for (let i = 0; i < count; i += 1) {
+    const t = duration * i / (count - 1);
+    const decay = Math.exp(-damping * t);
+    const rotary = a3 * decay;
+    const x = a1 * Math.sin(f1 * t + p1) * decay + rotary * Math.sin(f3 * t + p3);
+    const y = a2 * Math.sin(f2 * t + p2) * decay + rotary * Math.cos(f3 * t + p3);
+    points[i] = [x, y];
+  }
   return points;
 }
 
