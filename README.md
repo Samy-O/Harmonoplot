@@ -2,6 +2,8 @@
 
 A small static browser app for exploring damped harmonograph curves and exporting them as SVG.
 
+Try it here -> [https://samy-o.github.io/Harmonoplot/](https://samy-o.github.io/Harmonoplot/)
+
 ## Run
 
 From this directory:
